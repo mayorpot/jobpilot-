@@ -8,18 +8,36 @@ datasource db {
 }
 
 model User {
-  id               String            @id @default(cuid())
-  email            String            @unique
-  passwordHash     String
-  firstName        String?
-  lastName         String?
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  applications     Application[]
-  candidateProfile CandidateProfile?
-  jobMatches       JobMatch[]
-  notifications    Notification[]
-  resumes          Resume[]
+  id                  String               @id @default(cuid())
+  email               String               @unique
+  passwordHash        String
+  firstName           String?
+  lastName            String?
+  tokenVersion        Int                  @default(0)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  applications        Application[]
+  candidateProfile    CandidateProfile?
+  jobMatches          JobMatch[]
+  notifications       Notification[]
+  resumes             Resume[]
+  passwordResetTokens PasswordResetToken[]
+  whatsappConnection  WhatsAppConnection?
+  whatsappLinkCode    WhatsAppLinkCode?
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
 }
 
 model CandidateProfile {
@@ -48,24 +66,24 @@ enum ProcessingStatus {
 }
 
 model Resume {
-  id            String        @id @default(cuid())
-  userId        String
-  fileName      String
-  fileUrl       String?
-  mimeType      String
-  extractedText String?
+  id               String           @id @default(cuid())
+  userId           String
+  fileName         String
+  fileUrl          String?
+  mimeType         String
+  extractedText    String?
   structuredData   Json?
-  processingStatus ProcessingStatus  @default(PENDING)
-  processingError   String?
+  processingStatus ProcessingStatus @default(PENDING)
+  processingError  String?
   processedAt      DateTime?
-  version       Int           @default(1)
-  isPrimary     Boolean       @default(false)
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
-  storagePath   String        @unique
-  fileSize      Int
-  applications  Application[]
-  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  version          Int              @default(1)
+  isPrimary        Boolean          @default(false)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  storagePath      String           @unique
+  fileSize         Int
+  applications     Application[]
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
 }
@@ -155,10 +173,12 @@ model Application {
   userId            String
   jobId             String
   resumeId          String?
-  status            ApplicationStatus @default(DRAFT)
+  status            ApplicationStatus @default(SAVED)
   tailoredResumeUrl String?
   coverLetter       String?
   answers           Json?
+  notes             String?
+  followUpAt        DateTime?
   submittedAt       DateTime?
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
@@ -168,6 +188,7 @@ model Application {
 
   @@unique([userId, jobId])
   @@index([userId, status])
+  @@index([userId, followUpAt])
 }
 
 model Notification {
@@ -184,6 +205,45 @@ model Notification {
   @@index([userId, createdAt])
 }
 
+model WhatsAppConnection {
+  id                        String    @id @default(cuid())
+  userId                    String    @unique
+  phoneNumber               String?   @unique
+  phoneNumberVerifiedAt     DateTime?
+  consentAt                 DateTime?
+  optedOutAt                DateTime?
+  notificationsEnabled      Boolean   @default(false)
+  jobAlertsEnabled          Boolean   @default(false)
+  applicationUpdatesEnabled Boolean   @default(false)
+  interviewRemindersEnabled Boolean   @default(false)
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model WhatsAppLinkCode {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  codeHash  String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+}
+
+model WhatsAppInboundMessage {
+  id                String   @id @default(cuid())
+  providerMessageId String   @unique
+  fromPhone         String
+  messageText       String?
+  createdAt         DateTime @default(now())
+
+  @@index([fromPhone, createdAt])
+}
+
 enum JobStatus {
   ACTIVE
   CLOSED
@@ -191,11 +251,15 @@ enum JobStatus {
 }
 
 enum ApplicationStatus {
+  SAVED
   DRAFT
   READY
   PENDING_APPROVAL
   APPROVED
   SUBMITTED
+  ASSESSMENT
+  INTERVIEWING
+  OFFER
   REJECTED
   WITHDRAWN
 }

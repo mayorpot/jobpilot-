@@ -9,8 +9,26 @@ import healthRouter from "./routes/health.routes.js";
 import resumeRouter from "./resume/resume.routes.js";
 import jobsRouter from "./jobs/jobs.routes.js";
 import matchesRouter from "./matches/matches.routes.js";
+import applicationsRouter from "./applications/applications.routes.js";
+import { rateLimit } from "express-rate-limit";
+import whatsappWebhookRouter from "./whatsapp/whatsapp.webhook.js";
 
 const app = express();
+
+// Render runs behind a reverse proxy.
+// Trust the first proxy so rate limiting can identify client IPs.
+app.set("trust proxy", 1);
+
+// General authentication endpoint protection.
+const authGeneralLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    error: "Too many authentication requests. Please try again later."
+  }
+});
 
 // ---------------------------------------------------------------------------
 // Security & parsing middleware
@@ -38,6 +56,13 @@ app.use(
   })
 );
 
+// Meta webhooks require the original raw body for signature verification.
+app.use(
+  "/webhooks/whatsapp",
+  express.raw({ type: "application/json", limit: "1mb" }),
+  whatsappWebhookRouter
+);
+
 app.use(express.json());
 app.use(cookieParser());
 
@@ -45,10 +70,11 @@ app.use(cookieParser());
 // Routes
 // ---------------------------------------------------------------------------
 app.use("/health", healthRouter);
-app.use("/auth", authRouter);
+app.use("/auth", authGeneralLimiter, authRouter);
 app.use("/candidate", candidateRouter);
 app.use("/resumes", resumeRouter);
 app.use("/jobs", jobsRouter);
 app.use("/matches", matchesRouter);
+app.use("/applications", applicationsRouter);
 
 export default app;

@@ -13,7 +13,8 @@
   },
   "scripts": {
     "build": "tsc",
-    "db:generate": "prisma generate",
+    "prepare": "npm run build",
+    "db:generate": "prisma generate --config prisma7.config.ts",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
     "typecheck": "tsc --noEmit"

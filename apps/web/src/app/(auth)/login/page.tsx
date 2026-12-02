@@ -1,8 +1,10 @@
+
 "use client";
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowRight, LockKeyhole, ShieldCheck } from "lucide-react";
 
 import { apiRequest } from "@/lib/api";
 import { Input } from "@/components/input";
@@ -13,15 +15,11 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>
-  ) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
     setError("");
     setLoading(true);
 
@@ -30,7 +28,7 @@ export default function LoginPage() {
         method: "POST",
         authenticated: false,
         body: JSON.stringify({
-          email,
+          email: email.trim(),
           password,
         }),
       });
@@ -39,9 +37,7 @@ export default function LoginPage() {
       router.refresh();
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to sign in."
+        err instanceof Error ? err.message : "Unable to sign in. Please try again."
       );
     } finally {
       setLoading(false);
@@ -50,7 +46,11 @@ export default function LoginPage() {
 
   return (
     <div>
-      <p className="text-sm font-medium text-blue-600">
+      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+        <LockKeyhole size={22} />
+      </div>
+
+      <p className="mt-7 text-sm font-semibold text-blue-600">
         Welcome back
       </p>
 
@@ -59,7 +59,8 @@ export default function LoginPage() {
       </h2>
 
       <p className="mt-3 text-sm leading-6 text-slate-500">
-        Continue managing your career profile and opportunities.
+        Pick up where you left off. Your opportunities and career workspace
+        are waiting.
       </p>
 
       <form onSubmit={handleSubmit} className="mt-8 space-y-5">
@@ -73,17 +74,26 @@ export default function LoginPage() {
           required
         />
 
-        <Input
-          id="password"
-          label="Password"
-          type="password"
-          value={password}
-          onChange={(event) =>
-            setPassword(event.target.value)
-          }
-          autoComplete="current-password"
-          required
-        />
+        <div>
+          <Input
+            id="password"
+            label="Password"
+            type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            autoComplete="current-password"
+            required
+          />
+
+          <div className="mt-2 flex justify-end">
+            <Link
+              href="/forgot-password"
+              className="text-sm font-medium text-blue-600 transition hover:text-blue-700"
+            >
+              Forgot password?
+            </Link>
+          </div>
+        </div>
 
         {error && (
           <div
@@ -94,20 +104,22 @@ export default function LoginPage() {
           </div>
         )}
 
-        <Button
-          type="submit"
-          disabled={loading}
-          className="w-full"
-        >
+        <Button type="submit" disabled={loading} className="w-full">
           {loading ? "Signing in..." : "Sign in"}
+          {!loading && <ArrowRight size={17} />}
         </Button>
       </form>
 
+      <div className="mt-7 flex items-center justify-center gap-2 text-xs text-slate-400">
+        <ShieldCheck size={15} className="text-emerald-600" />
+        Your account is protected by secure authentication.
+      </div>
+
       <p className="mt-7 text-center text-sm text-slate-500">
-        Don't have an account?{" "}
+        Don&apos;t have an account?{" "}
         <Link
           href="/register"
-          className="font-medium text-blue-600 hover:text-blue-700"
+          className="font-semibold text-blue-600 transition hover:text-blue-700"
         >
           Create one
         </Link>
