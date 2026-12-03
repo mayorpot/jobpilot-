@@ -235,13 +235,18 @@ model WhatsAppLinkCode {
 }
 
 model WhatsAppInboundMessage {
-  id                String   @id @default(cuid())
-  providerMessageId String   @unique
-  fromPhone         String
-  messageText       String?
-  createdAt         DateTime @default(now())
+  id                  String    @id @default(cuid())
+  providerMessageId   String    @unique
+  fromPhone           String
+  messageText         String?
+  processingAttempts  Int       @default(0)
+  processingStartedAt DateTime?
+  processedAt         DateTime?
+  processingError     String?
+  createdAt           DateTime  @default(now())
 
   @@index([fromPhone, createdAt])
+  @@index([processedAt, processingStartedAt])
 }
 
 enum JobStatus {

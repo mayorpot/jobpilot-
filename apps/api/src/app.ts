@@ -12,6 +12,7 @@ import matchesRouter from "./matches/matches.routes.js";
 import applicationsRouter from "./applications/applications.routes.js";
 import { rateLimit } from "express-rate-limit";
 import whatsappWebhookRouter from "./whatsapp/whatsapp.webhook.js";
+import whatsappRoutes from "./whatsapp/whatsapp.routes.js";
 
 const app = express();
 
@@ -76,5 +77,6 @@ app.use("/resumes", resumeRouter);
 app.use("/jobs", jobsRouter);
 app.use("/matches", matchesRouter);
 app.use("/applications", applicationsRouter);
+app.use("/whatsapp", whatsappRoutes);
 
 export default app;
